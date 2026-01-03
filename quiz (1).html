@@ -1,0 +1,26 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Quiz Builder (Downloaded)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font-family:Arial,Helvetica,sans-serif;margin:18px}input,textarea,select{width:100%;padding:8px;margin:6px 0;border-radius:6px;border:1px solid #ccc}button{padding:8px 12px;border-radius:8px;border:0;background:#4f46e5;color:white;cursor:pointer}.card{border:1px solid #eee;padding:12px;border-radius:8px;margin:8px 0}</style>
+</head>
+<body>
+<h2>Quiz Builder (local)</h2>
+<label>Title <input id="title" value="My Quiz"></label>
+<label>Owner email <input id="owner" value=""></label>
+<div id="questions"></div>
+<button id="add">Add question</button>
+<button id="save">Save draft</button>
+<button id="publish">Publish (local)</button>
+<div id="link" style="margin-top:12px;color:#333"></div>
+<script>
+function uid(n=6){return Math.random().toString(36).slice(2,2+n)}
+let quiz = { id: uid(8), title: 'My Quiz', ownerEmail:'', questions:[] };
+function render(){ document.getElementById('title').value = quiz.title; document.getElementById('owner').value = quiz.ownerEmail || ''; const q = document.getElementById('questions'); q.innerHTML=''; quiz.questions.forEach((qq,i)=>{ const d = document.createElement('div'); d.className='card'; d.innerHTML = '<label>Q'+(i+1)+' <input data-i="'+i+'" class="qtext" value="'+(qq.label||'')+'"></label>' + '<label>Type <select data-i="'+i+'" class="qtype"><option>short</option><option>mcq</option><option>checkbox</option></select></label>' + '<label>Options (one per line) <textarea data-i="'+i+'" class="qopts">'+(qq.options?qq.options.join("\n"):'')+'</textarea></label>' + '<label>Points <input data-i="'+i+'" class="qpts" type="number" value="'+(qq.points||5)+'"></label>' + '<button data-i="'+i+'" class="del">Delete</button>'; q.appendChild(d); }); }
+document.getElementById('add').addEventListener('click', ()=>{ quiz.questions.push({ id: uid(6), label:'Untitled', type:'short', options:[], points:5, correct:[] }); render(); });
+document.getElementById('save').addEventListener('click', ()=>{ quiz.title = document.getElementById('title').value; quiz.ownerEmail = document.getElementById('owner').value; document.querySelectorAll('.qtext').forEach(el=>{ quiz.questions[el.dataset.i].label = el.value }); document.querySelectorAll('.qtype').forEach(el=>{ quiz.questions[el.dataset.i].type = el.value }); document.querySelectorAll('.qopts').forEach(el=>{ quiz.questions[el.dataset.i].options = el.value.split('\n').map(s=>s.trim()).filter(Boolean) }); document.querySelectorAll('.qpts').forEach(el=>{ quiz.questions[el.dataset.i].points = Number(el.value) || 0 }); localStorage.setItem('downloaded_quiz_' + quiz.id, JSON.stringify(quiz)); alert('Saved locally. You can publish to get a shareable link (localStorage).'); });
+document.getElementById('publish').addEventListener('click', ()=>{ quiz.title = document.getElementById('title').value; quiz.ownerEmail = document.getElementById('owner').value; localStorage.setItem('downloaded_shared_' + quiz.id, JSON.stringify(quiz)); const link = location.origin + location.pathname + '?form=' + quiz.id; document.getElementById('link').textContent = 'Local share link: ' + link; });
+document.addEventListener('click', (e)=>{ if (e.target.classList.contains('del')) { const i = Number(e.target.dataset.i); quiz.questions.splice(i,1); render(); } });
+render();
